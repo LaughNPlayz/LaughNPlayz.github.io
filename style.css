@@ -416,3 +416,37 @@ footer {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* FIX CARD CONTENT ALIGNMENT */
+
+.game-card {
+  align-items: stretch;
+  text-align: left;
+}
+
+.game-info,
+.game-content {
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+}
+
+/* Keep headings and descriptions left aligned */
+.game-info h3,
+.game-content h3,
+.game-info p,
+.game-content p {
+  width: 100%;
+  text-align: left;
+}
+
+/* Keep buttons at the bottom */
+.game-info .play-button,
+.game-content .play-button,
+.game-info .btn,
+.game-content .btn,
+.game-info .game-link,
+.game-content .game-link {
+  margin-top: auto;
+  align-self: flex-start;
+}
