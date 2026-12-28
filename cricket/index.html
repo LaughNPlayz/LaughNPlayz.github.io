@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cricket Champions</title>
+<style>
+body { margin: 0; padding: 12px; font-family: Arial, sans-serif; text-align: center; color: white; background: #08152b; }
+a { color: #62e6ff; }
+canvas { max-width: 100%; max-height: 65vh; border-radius: 12px; }
+button, select { padding: 10px 14px; margin: 4px; font-size: 15px; font-weight: bold; border: 0; border-radius: 8px; cursor: pointer; }
+#play { background: #22d879; }
+label { display: inline-block; margin: 4px; }
+#match { display: none; }
+body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { max-height: 65dvh; touch-action: none; }
+#loft { display: block; width: 100%; max-width: 600px; margin: 8px auto; padding: 20px; font-size: 22px; background: #22d879; touch-action: none; }
+select, #play, #back { min-height: 44px; }
+</style>
+</head>
+<body>
+<a href="index.html">Home</a>
+<h1>🏏 Cricket Champions</h1>
+
+<div id="menu">
+    <label>Your team <select id="mine"></select></label><br>
+    <label>Opponent <select id="theirs"></select></label><br>
+    <label>Overs <select id="overs"><option>1</option><option selected>2</option><option>5</option></select></label>
+    <label>Difficulty <select id="level">
+        <option value="1.4">Easy</option><option value="1" selected>Medium</option><option value="0.7">Hard</option>
+    </select></label><br>
+    <button id="play">Start match</button>
+</div>
+
+<div id="match">
+    <canvas id="game" width="600" height="650"></canvas><br>
+    <button id="loft">🏏 HIT</button>
+    Tap the field or HIT (Space on a computer)<br>
+    <button id="back">New match</button>
+    <button id="mute">🔊 Sound on</button>
+</div>
+
+<script>
+const teams = {
+    "Chennai Super Kings": "#f9cd05", "Mumbai Indians": "#004ba0",
+    "Royal Challengers Bengaluru": "#c8102e", "Kolkata Knight Riders": "#3a225d",
+    "Sunrisers Hyderabad": "#ff6b00", "Delhi Capitals": "#1769c2",
+    "Rajasthan Royals": "#e8488a", "Punjab Kings": "#dd1f2d",
+    "Gujarat Titans": "#1b2133", "Lucknow Super Giants": "#27a9c9"
+};
+const bowls = [
+    { name: "Yorker", time: 850, swing: 10, speed: 142 },
+    { name: "Bouncer", time: 800, swing: -10, speed: 146 },
+    { name: "Outswinger", time: 950, swing: 55, speed: 136 },
+    { name: "Off spin", time: 1300, swing: -65, speed: 88 },
+    { name: "Slower ball", time: 1400, swing: 15, speed: 112 }
+];
+const fielders = [[90, 260], [180, 180], [420, 180], [510, 260], [480, 420]];
+const $ = id => document.getElementById(id);
+const ctx = $("game").getContext("2d");
+let outAt = 0, party = null, m, ball, hit, audio, message = "", swingAt = 0;
+
+for (const name in teams) {
+    $("mine").add(new Option(name));
+    $("theirs").add(new Option(name));
+}
+$("theirs").selectedIndex = 1;
+
+let muted = false;
+
+// one synthesised sound: a sliding tone, or filtered noise when type is "noise"
+function sound(type, from, to, length, volume, delay = 0) {
+    if (muted || !audio) return;
+    const start = audio.currentTime + delay, g = audio.createGain();
+    g.gain.setValueAtTime(0.001, start);
+    g.gain.exponentialRampToValueAtTime(volume, start + Math.min(length / 4, 0.2));
+    g.gain.exponentialRampToValueAtTime(0.001, start + length);
+    g.connect(audio.destination);
+    if (type === "noise") {
+        const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const source = audio.createBufferSource(), filter = audio.createBiquadFilter();
+        source.buffer = buffer;
+        filter.type = "bandpass";
+        filter.frequency.value = from;
+        source.connect(filter); filter.connect(g);
+        source.start(start);
+    } else {
+        const o = audio.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(from, start);
+        o.frequency.exponentialRampToValueAtTime(to, start + length);
+        o.connect(g);
+        o.start(start); o.stop(start + length);
+    }
+}
+
+function playSounds(result) {
+    if (result === "out") {
+        [0, 0.07, 0.16].forEach(d => sound("noise", 900, 0, 0.12, 0.5, d));
+        [0.5, 1.0, 1.5].forEach(d => sound("sawtooth", 800, 500, 0.35, 0.08, d)); // meows
+        return;
+    }
+    sound("noise", 1800, 0, 0.08, 0.8); // bat
+    if (result >= 4) {
+        sound("noise", 1000, 0, 2.2, 0.35, 0.2); // crowd
+        [0.6, 0.85, 1.4].forEach(d => sound("square", 420, 180, 0.15, 0.1, d)); // barks
+    }
+}
+
+function beep(freq, length = 0.15) {
+    if (muted) return;
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq;
+    g.gain.value = 0.08;
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + length);
+}
+
+$("play").onclick = () => {
+    $("play").blur();
+    audio = audio || new AudioContext();
+    audio.resume();
+    const mine = $("mine").value, theirs = $("theirs").value;
+    if (mine === theirs) return alert("Pick two different teams");
+    const overs = Number($("overs").value);
+    m = {
+        mine, theirs, ease: Number($("level").value),
+        balls: overs * 6, bowled: 0, runs: 0, wickets: 0,
+        maxWickets: overs === 1 ? 2 : overs === 2 ? 3 : 5,
+        target: Math.round(overs * (7 + Math.random() * 4)) + 1,
+        recent: [], over: false, next: performance.now() + 1500
+    };
+    ball = hit = party = null;
+    outAt = 0;
+    message = theirs + " set you " + m.target + " to win";
+    $("menu").style.display = "none";
+    $("match").style.display = "block";
+};
+
+$("mute").onclick = () => {
+    muted = !muted;
+    $("mute").textContent = muted ? "🔇 Sound off" : "🔊 Sound on";
+    $("mute").blur();
+};
+
+$("back").onclick = () => {
+    m = null;
+    $("match").style.display = "none";
+    $("menu").style.display = "block";
+};
+
+function swing() {
+    if (!m || !ball) return;
+    const now = performance.now();
+    if (now - ball.start < ball.type.time * 0.6) return;
+    const error = Math.abs(now - ball.start - ball.type.time) / m.ease;
+    swingAt = now;
+    if (error > 220) return finish("out", "BOWLED!");
+
+    let runs = error < 60 ? 6 : error < 110 ? 3 : error < 160 ? 2 : 1;
+    const caught = error > 160 && Math.random() < 0.5;
+    const x = runs === 6 ? 150 + Math.random() * 300 : 80 + Math.random() * 440;
+    const y = runs === 6 ? -60 : 200 + Math.random() * 230;
+    let who = -1, best = Infinity;
+    if (runs < 6) fielders.forEach((f, i) => {
+        const d = Math.hypot(f[0] - x, f[1] - y);
+        if (d < best) { best = d; who = i; }
+    });
+    hit = { x, y, who, caught, start: now };
+    if (caught) finish("out", "CAUGHT!");
+    else finish(runs, runs === 6 ? "SIX!" : runs + " run" + (runs > 1 ? "s" : ""));
+    m.next = now + 2600;
+}
+
+
+function finish(result, text) {
+    ball = null;
+    m.bowled++;
+    playSounds(result);
+    if (result === "out") { m.wickets++; beep(120, 0.4); }
+    else { m.runs += result; beep(300 + result * 100); }
+    if (result === 4 || result === 6) {
+        party = { runs: result, start: performance.now() };
+        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.25), i * 120));
+    }
+    m.recent.push(result === "out" ? "W" : result);
+    message = text;
+    m.next = performance.now() + (result === "out" ? 2600 : 1800);
+    outAt = result === "out" ? performance.now() : 0;
+
+    if (m.runs >= m.target) end("🏆 " + m.mine + " win!");
+    else if (m.wickets >= m.maxWickets || m.bowled >= m.balls)
+        end(m.runs === m.target - 1 ? "🤝 Match tied!" : "😢 " + m.theirs + " win");
+}
+
+function end(text) {
+    m.over = true;
+    message = text;
+}
+
+document.addEventListener("keydown", e => {
+    if (e.code === "Space" && m) { e.preventDefault(); if (!e.repeat) swing(); }
+});
+$("loft").onpointerdown = $("game").onpointerdown = e => { e.preventDefault(); swing(); };
+
+document.addEventListener("visibilitychange", () => {
+    if (m && ball) { ball = null; m.next = performance.now() + 1500; }
+});
+
+function celebrate(now) {
+    if (!party || now - party.start > 1700) return;
+    const age = now - party.start;
+    const color = i => `hsl(${i * 47 % 360},90%,60%)`;
+    for (let b = 0; b < (party.runs === 6 ? 5 : 3); b++)
+        for (let i = 0; i < 24; i++) {
+            const r = (age + b * 250) % 900 / 8;
+            oval(90 + b * 105 + Math.cos(i / 24 * 6.28) * r, 150 + b % 2 * 70 + Math.sin(i / 24 * 6.28) * r, 3, 3, color(b * 3 + i % 2));
+        }
+    for (const x of [60, 120, 480, 540]) {
+        const jump = Math.abs(Math.sin(age / 120 + x)) * 30;
+        player(x, 560 - jump, 1, teams[m.mine]);
+        oval(x - 24, 540 - jump, 10, 10, color(x));
+        oval(x + 24, 540 - jump, 10, 10, color(x + 3));
+    }
+    box(0, 330, 600, 90, party.runs === 6 ? "#7b2ff7dd" : "#f77f00dd");
+    text(party.runs === 6 ? "SIX!" : "FOUR!", 300, 398, 60 + Math.sin(age / 80) * 8);
+}
+
+function box(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+}
+
+function oval(x, y, rx, ry, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function tri(x1, y1, x2, y2, x3, y3, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+    ctx.fill();
+}
+
+function player(x, y, size, shirt) { // dog
+    const z = size;
+    oval(x, y + 40 * z, 24 * z, 6 * z, "#0002");
+    oval(x - 9 * z, y + 30 * z, 7 * z, 11 * z, "#c68642");
+    oval(x + 9 * z, y + 30 * z, 7 * z, 11 * z, "#c68642");
+    oval(x - 19 * z, y + 6 * z, 6 * z, 14 * z, "#c68642");
+    oval(x + 19 * z, y + 6 * z, 6 * z, 14 * z, "#c68642");
+    oval(x, y + 9 * z, 18 * z, 22 * z, shirt);
+    oval(x, y - 19 * z, 19 * z, 17 * z, "#c68642");
+    oval(x - 19 * z, y - 18 * z, 7 * z, 15 * z, "#6f4518");
+    oval(x + 19 * z, y - 18 * z, 7 * z, 15 * z, "#6f4518");
+    oval(x, y - 12 * z, 11 * z, 8 * z, "#f6dfc0");
+    oval(x - 7 * z, y - 23 * z, 3 * z, 4 * z, "#111");
+    oval(x + 7 * z, y - 23 * z, 3 * z, 4 * z, "#111");
+    oval(x, y - 15 * z, 4 * z, 3 * z, "#111");
+    oval(x, y - 6 * z, 3 * z, 4 * z, "#ff6b81");
+}
+
+function cat(x, y) {
+    oval(x, y + 30, 24, 6, "#0002");
+    oval(x + 19, y + 12, 5, 18, "#f08c00");
+    oval(x, y + 15, 15, 17, "#f08c00");
+    tri(x - 17, y - 9, x - 15, y - 31, x - 2, y - 18, "#f08c00");
+    tri(x + 17, y - 9, x + 15, y - 31, x + 2, y - 18, "#f08c00");
+    oval(x, y - 7, 17, 14, "#f08c00");
+    oval(x - 6, y - 10, 3, 4, "#111");
+    oval(x + 6, y - 10, 3, 4, "#111");
+    oval(x, y - 3, 3, 2, "#e64980");
+    for (const d of [-1, 1]) {
+        box(x + d * 8 - (d < 0 ? 14 : 0), y - 3, 14, 1, "#333");
+        box(x + d * 8 - (d < 0 ? 14 : 0), y + 1, 14, 1, "#333");
+    }
+}
+
+function text(value, x, y, size) {
+    ctx.font = `bold ${size}px Arial`;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "white";
+    ctx.fillText(value, x, y);
+}
+
+function loop(now) {
+    requestAnimationFrame(loop);
+    if (!m) return;
+    if (!m.over && !ball && now > m.next) {
+        ball = { type: bowls[Math.floor(Math.random() * bowls.length)], start: now };
+        message = ball.type.name + ", " + ball.type.speed + " km/h";
+        hit = null;
+        outAt = 0;
+    }
+    if (ball && now - ball.start > ball.type.time + 220 * m.ease) finish("out", "BOWLED!");
+
+    // night sky, northern lights, igloos and snowfield
+    box(0, 0, 600, 650, "#14213d");
+    for (let x = 0; x < 600; x += 12)
+        box(x, 100 + Math.sin(x / 60 + now / 900) * 14, 12, 45, "#3ddc9755");
+    oval(300, 430, 430, 270, "#eaf6ff");
+    for (let x = 30; x < 600; x += 108) {
+        oval(x, 185, 36, 30, "#bcd9ee");
+        box(x - 36, 185, 72, 16, "#bcd9ee");
+        oval(x, 196, 10, 14, "#14213d");
+    }
+    ctx.fillStyle = "#a9def9";
+    ctx.beginPath();
+    ctx.moveTo(265, 240); ctx.lineTo(335, 240); ctx.lineTo(400, 610); ctx.lineTo(200, 610);
+    ctx.fill();
+    box(258, 260, 84, 3, "#1769aa");
+    box(215, 525, 170, 4, "#1769aa");
+
+    const age = hit ? now - hit.start : 0;
+    fielders.forEach((f, i) => {
+        let go = 0;
+        if (hit && hit.who === i)
+            go = age < 1800 ? Math.min(age / 900, 1) : Math.max(0, 1 - (age - 1800) / 700);
+        const beat = outAt ? (now - outAt) / 110 + i : 0;
+        cat(f[0] + (go ? (hit.x - f[0]) * go : 0) + (outAt ? Math.sin(beat) * 14 : 0),
+             f[1] + (go ? (hit.y - f[1]) * go : 0) - (outAt ? Math.abs(Math.cos(beat)) * 26 : 0));
+        if (outAt) text("♪", f[0] + 30, f[1] - 30 - Math.abs(Math.sin(beat)) * 15, 24);
+    });
+    for (let x = 290; x <= 310; x += 10) box(x, 225, 3, 25, "#9c6644");
+
+    // bowler runs in before release
+    const run = m.over ? 0 : ball ? 1 : Math.max(0, 1 - (m.next - now) / 1200);
+    player(322, 190 + run * 60 + (ball ? 0 : Math.sin(now / 60) * 3), 0.85, teams[m.theirs]);
+
+    const fly = outAt ? Math.min((now - outAt) / 900, 1) : 0;
+    [-1, 0, 1].forEach(d => {
+        ctx.save();
+        ctx.translate(302 + d * 14 + d * fly * 150, 572 - Math.sin(fly * Math.PI * 0.8) * (d ? 130 : 210));
+        ctx.rotate(fly * (d || 1) * 9);
+        box(-3, -27, 6, 55, "#9c6644");
+        ctx.restore();
+    });
+    player(258, 490, 1.6, teams[m.mine]);
+    ctx.save();
+    ctx.translate(283, 495);
+    ctx.rotate(now - swingAt < 250 ? -2.2 : -0.4);
+    box(-4, 0, 8, 28, "#333");
+    box(-8, 26, 16, 60, "#e0a458");
+    ctx.restore();
+
+    if (ball) {
+        const t = (now - ball.start) / ball.type.time;
+        const x = 300 + Math.sin(t * Math.PI) * ball.type.swing;
+        const height = Math.abs(Math.sin(t * Math.PI * 1.5)) * (ball.type.name === "Bouncer" ? 70 : 30);
+        oval(x, 250 + t * 270, 3 + t * 6, 2 + t * 3, "#0005");
+        oval(x, 250 + t * 270 - height, 4 + t * 6, 4 + t * 6, "#c1121f");
+        ctx.strokeStyle = "#e8590c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(300, 520, 18, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    if (hit) {
+        const age = now - hit.start;
+        if (hit.who < 0) {
+            const t = Math.min(age / 1600, 1);
+            if (t < 1) oval(300 + (hit.x - 300) * t, 520 + (hit.y - 520) * t - Math.sin(t * Math.PI) * 300,
+                7 + Math.sin(t * Math.PI) * 9, 7 + Math.sin(t * Math.PI) * 9, "#c1121f");
+        } else if (age < 900) {
+            const t = age / 900;
+            oval(300 + (hit.x - 300) * t, 520 + (hit.y - 520) * t - Math.sin(t * Math.PI) * (hit.caught ? 160 : 60), 8, 8, "#c1121f");
+        } else {
+            const t = Math.max(0, Math.min((age - 1200) / 600, 1));
+            oval(hit.x + (322 - hit.x) * t, hit.y + (195 - hit.y) * t - Math.sin(t * Math.PI) * 70, 7, 7, "#c1121f");
+        }
+    }
+
+    celebrate(now);
+    box(0, 0, 600, 92, "#000c");
+    text(`${m.mine}  ${m.runs}/${m.wickets}`, 150, 30, 24);
+    text(`Target ${m.target}`, 450, 30, 24);
+    text(`Need ${Math.max(0, m.target - m.runs)} from ${m.balls - m.bowled} balls`, 300, 56, 16);
+    text("Last balls: " + m.recent.slice(-6).join("  "), 300, 80, 15);
+    box(100, 618, 400, 30, "#000a");
+    text(message, 300, 640, 20);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
