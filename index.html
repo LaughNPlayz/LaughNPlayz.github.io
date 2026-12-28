@@ -5,26 +5,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080b18">
-  <meta name="description" content="LaughNPlay is your next playground. Play free browser games, take a break and have fun!">
+  <meta name="description" content="LaughNPlay — play exciting free browser games. Explore arcade games, sports games and more.">
   <title>LaughNPlay — Play. Compete. Have Fun.</title>
-  <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-  <!-- Background decoration -->
-  <div class="background-glow glow-one"></div>
-  <div class="background-glow glow-two"></div>
+  <!-- Background effects -->
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
 
-  <!-- NAVIGATION -->
+  <!-- Navigation -->
   <header class="site-header">
-    <nav class="nav container">
-      <a href="#home" class="logo" aria-label="LaughNPlay home">
-        L<span>✦</span>ughNPlay
-      </a>
+    <nav class="navbar container">
+      <a href="#home" class="logo">Laugh<span>N</span>Play<span class="logo-dot">.</span></a>
 
       <div class="nav-links">
         <a href="#home" class="nav-link active">Home</a>
@@ -40,91 +38,73 @@
 
   <main>
 
-    <!-- HERO -->
+    <!-- Hero -->
     <section class="hero container" id="home">
-      <div class="hero-content">
 
-        <div class="eyebrow">
-          <span class="live-dot"></span>
-          YOUR NEXT PLAYGROUND
-        </div>
-
-        <h1>
-          PRESS PLAY.<br>
-          CHASE <span class="gradient-text">FUN.</span>
-        </h1>
-
-        <p class="hero-description">
-          Jump into quick, exciting browser games. Pick a game,
-          take a break and make every play count.
-        </p>
-
-        <div class="hero-actions">
-          <a href="#games" class="button button-primary">
-            Explore games <span>→</span>
-          </a>
-
-          <a href="#about" class="button button-secondary">
-            What's LaughNPlay? <span>↗</span>
-          </a>
-        </div>
-
-        <div class="hero-note">
-          <span>✦</span>
-          More games are being added to the collection.
-        </div>
+      <div class="hero-badge">
+        <span class="status-dot"></span>
+        YOUR NEXT PLAYGROUND
       </div>
 
-      <!-- ARCADE VISUAL -->
-      <div class="hero-art">
-        <div class="art-orbit orbit-one"></div>
-        <div class="art-orbit orbit-two"></div>
+      <h1>
+        PRESS PLAY.<br>
+        CHASE <span class="gradient-text">FUN.</span>
+      </h1>
 
-        <div class="arcade-card">
-          <div class="arcade-top">
-            <span>LAUGHNPLAY ARCADE</span>
-            <div class="arcade-dots">
-              <i></i><i></i><i></i>
-            </div>
-          </div>
+      <p class="hero-description">
+        Jump into quick, exciting browser games.
+        Pick a game, take a break and make every play count.
+      </p>
 
-          <div class="arcade-screen">
-            <div class="screen-stars">✦　·　✧　·　✦</div>
-            <div class="screen-symbol">✣</div>
-            <div class="screen-title">
-              READY<br>
-              <span>PLAYER?</span>
-            </div>
-            <div class="screen-caption">YOUR ADVENTURE STARTS HERE</div>
+      <div class="hero-actions">
+        <a href="#games" class="button button-primary">
+          Explore games <span>→</span>
+        </a>
+
+        <a href="#about" class="button button-secondary">
+          What's LaughNPlay? <span>↗</span>
+        </a>
+      </div>
+
+      <div class="hero-note">
+        <span>✦</span>
+        More games are being added to the collection.
+      </div>
+
+      <!-- Arcade illustration -->
+      <div class="arcade-scene" aria-label="Neon arcade decoration">
+        <div class="arcade-glow"></div>
+
+        <div class="arcade-topline">
+          <span>LAUGHNPLAY ARCADE</span>
+          <span class="arcade-lights">● ● ●</span>
+        </div>
+
+        <div class="arcade-content">
+          <div class="arcade-star star-one">✦</div>
+          <div class="arcade-star star-two">✣</div>
+
+          <div class="arcade-main-text">
+            <span class="arcade-small">YOUR ADVENTURE STARTS HERE</span>
+            <div class="arcade-title">READY<br><span>PLAYER?</span></div>
           </div>
 
           <div class="arcade-bottom">
-            <span class="arcade-light"></span>
             <span>✦ LEVEL UP</span>
-            <span class="arcade-play">GAME ON ↗</span>
+            <span>GAME ON ↗</span>
           </div>
         </div>
-
-        <div class="floating-tag tag-top">
-          <span>✦</span> PLAY MORE
-        </div>
-
-        <div class="floating-tag tag-bottom">
-          <span>↗</span> HAVE FUN
-        </div>
       </div>
+
     </section>
 
-    <!-- GAMES -->
+    <!-- Games -->
     <section class="games-section" id="games">
       <div class="container">
 
         <div class="section-top">
           <div>
-            <div class="eyebrow">
-              <span class="eyebrow-line"></span>
-              THE COLLECTION
-            </div>
+            <span class="eyebrow">THE COLLECTION</span>
             <h2>Choose your <span class="gradient-text">game.</span></h2>
             <p class="section-description">
               Small breaks. Big fun. Find your next favourite.
@@ -132,44 +112,33 @@
           </div>
 
           <div class="game-count">
-            <strong>02</strong>
-            <span>GAMES AVAILABLE</span>
+            <span>02</span>
+            <small>GAMES AVAILABLE</small>
           </div>
         </div>
 
         <div class="games-grid">
 
-          <!-- SPACE SHOOTER -->
+          <!-- Space Shooter -->
           <article class="game-card">
-            <a href="space-shooter/index.html"
-               class="game-cover space-cover"
-               aria-label="Play Space Shooter">
-
+            <div class="game-cover space-cover">
               <span class="cover-label">FEATURED GAME</span>
-              <span class="space-icon">➤</span>
-
-              <div class="space-stars">
-                ✦　·　✧　·　✦
-              </div>
-
-              <div class="cover-title">
-                SPACE<br>SHOOTER
-              </div>
-
-              <span class="cover-arrow">↗</span>
-            </a>
+              <div class="space-ship">➤</div>
+              <div class="space-orbit orbit-one"></div>
+              <div class="space-orbit orbit-two"></div>
+              <div class="cover-game-title">SPACE<br>SHOOTER</div>
+              <span class="cover-stars">✦ · ✧ · ✦</span>
+            </div>
 
             <div class="game-info">
-              <div class="game-meta">
+              <div class="game-tags">
                 <span>ARCADE</span>
-                <span class="playable"><i></i> PLAYABLE</span>
+                <span>PLAYABLE</span>
               </div>
 
               <h3>Space Shooter</h3>
-
               <p>
-                Take to space, face the challenge and see how
-                long you can last.
+                Take to space, face the challenge and see how long you can last.
               </p>
 
               <a href="space-shooter/index.html" class="play-button">
@@ -178,33 +147,24 @@
             </div>
           </article>
 
-          <!-- CRICKET CHAMPIONS -->
+          <!-- Cricket Champions -->
           <article class="game-card">
-            <a href="cricket/index.html"
-               class="game-cover cricket-cover"
-               aria-label="Play Cricket Champions">
-
+            <div class="game-cover cricket-cover">
               <span class="cover-label">NEW GAME</span>
-              <span class="cricket-icon">🏏</span>
-
-              <div class="cover-title">
-                CRICKET<br>CHAMPIONS
-              </div>
-
-              <span class="cover-arrow">↗</span>
-            </a>
+              <div class="cricket-ball">🏏</div>
+              <div class="cover-game-title">CRICKET<br>CHAMPIONS</div>
+              <span class="cover-stars">✦ · ✧ · ✦</span>
+            </div>
 
             <div class="game-info">
-              <div class="game-meta">
+              <div class="game-tags">
                 <span>SPORTS</span>
-                <span class="playable"><i></i> PLAYABLE</span>
+                <span>PLAYABLE</span>
               </div>
 
               <h3>Cricket Champions</h3>
-
               <p>
-                Choose your teams, set the overs and hit your
-                way to victory.
+                Choose your teams, set the overs and hit your way to victory.
               </p>
 
               <a href="cricket/index.html" class="play-button">
@@ -217,58 +177,46 @@
       </div>
     </section>
 
-    <!-- ABOUT -->
+    <!-- About -->
     <section class="about-section container" id="about">
-      <div class="about-panel">
-        <div class="about-decoration">L✦</div>
+      <div class="about-card">
 
-        <div class="about-content">
-          <div class="eyebrow">
-            <span class="eyebrow-line"></span>
-            A LITTLE ABOUT US
-          </div>
+        <div class="about-symbol">L<span>✦</span></div>
 
-          <h2>
-            One place.<br>
-            <span class="gradient-text">More ways to play.</span>
-          </h2>
+        <span class="eyebrow">A LITTLE ABOUT US</span>
 
-          <p>
-            LaughNPlay is a growing collection of browser games.
-            Play Space Shooter or Cricket Champions, with more
-            games planned for the future. Bookmark the site and
-            come back to see what's new!
-          </p>
+        <h2>
+          One place.<br>
+          More ways to <span class="gradient-text">play.</span>
+        </h2>
 
-          <a href="#games" class="button button-primary">
-            Find your next game <span>→</span>
-          </a>
-        </div>
+        <p>
+          LaughNPlay is a growing collection of browser games.
+          Play Space Shooter or Cricket Champions, with more games
+          planned for the future. Bookmark the site and come back
+          to see what's new!
+        </p>
 
-        <div class="about-side">
-          <div class="about-orbit">✦</div>
-          <div class="about-big-icon">🎮</div>
-          <span>MADE FOR FUN</span>
-        </div>
+        <a href="#games" class="button button-primary">
+          Find your next game <span>→</span>
+        </a>
+
+        <div class="about-decoration decoration-one">✦</div>
+        <div class="about-decoration decoration-two">✧</div>
+
       </div>
     </section>
 
   </main>
 
-  <!-- FOOTER -->
+  <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <a href="#home" class="logo">
-        L<span>✦</span>ughNPlay
-      </a>
+      <a href="#home" class="logo">Laugh<span>N</span>Play<span class="logo-dot">.</span></a>
 
       <p>Made for fun. Built to keep growing.</p>
 
-      <a href="#home" class="back-top">BACK TO TOP ↑</a>
-    </div>
-
-    <div class="copyright">
-      © 2026 LaughNPlay. All rights reserved.
+      <span class="copyright">© 2026 LaughNPlay</span>
     </div>
   </footer>
 
